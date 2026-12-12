@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../models/district.dart';
 import '../theme/palette.dart';
+import 'van_geo.dart';
 
-/// Van Gölü ve ilçeleri gösteren, kodla çizilmiş etkileşimli harita.
+/// Van ilini, ilçe sınırlarını ve Van Gölü'nü gerçek harita verisiyle çizen
+/// etkileşimli harita (veri: [VanGeo]).
 ///
-/// Göl kıyısı, Catmull-Rom eğrisiyle yumuşatılmış bir çokgendir. İlçe
-/// noktalarının büyüklüğü o ilçedeki ürün sayısına göre değişir. Bir ilçeye
-/// dokunulduğunda [onDistrictTap] çağrılır.
+/// Bir ilçenin alanına dokunulduğunda [onDistrictTap] çağrılır. İlçe
+/// noktalarının büyüklüğü o ilçedeki ürün sayısına göre değişir.
 class VanMap extends StatelessWidget {
   const VanMap({
     super.key,
@@ -28,18 +29,7 @@ class VanMap extends StatelessWidget {
   /// Küçük gösterimde sadece seçili ilçenin adı yazılır
   final bool compact;
 
-  /// Van Gölü kıyı çizgisi (0–1 arası koordinatlar, stilize)
-  static const lakeOutline = <Offset>[
-    Offset(0.08, 0.72), Offset(0.13, 0.60), Offset(0.22, 0.50), Offset(0.32, 0.40),
-    Offset(0.42, 0.30), Offset(0.50, 0.20), Offset(0.58, 0.15), Offset(0.66, 0.17),
-    Offset(0.71, 0.24), Offset(0.70, 0.31), Offset(0.73, 0.38), Offset(0.72, 0.47),
-    Offset(0.69, 0.55), Offset(0.63, 0.62), Offset(0.56, 0.67), Offset(0.47, 0.70),
-    Offset(0.38, 0.73), Offset(0.28, 0.77), Offset(0.18, 0.80), Offset(0.11, 0.78),
-  ];
-
-  static const akdamar = Offset(0.50, 0.63);
-
-  static double pinRadius(int count) => count == 0 ? 5 : 8 + count * 2.0;
+  static double pinRadius(int count) => count == 0 ? 4 : 6 + count * 1.6;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +38,7 @@ class VanMap extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, constraints.maxWidth / 1.35);
+        final size = Size(constraints.maxWidth, constraints.maxWidth / VanGeo.aspect);
         final painter = _VanMapPainter(
           districts: districts,
           counts: productCounts,
@@ -56,7 +46,9 @@ class VanMap extends StatelessWidget {
           compact: compact,
           labelColor: scheme.onSurface,
           mutedColor: scheme.onSurface.withValues(alpha: 0.45),
-          landColor: dark ? Palette.nightCard : Palette.paper,
+          outsideColor: dark ? Palette.night : Palette.bone,
+          regionColor: dark ? Palette.nightCard : Palette.paper,
+          borderColor: dark ? const Color(0xFF4A4037) : const Color(0xFFD9CBB6),
         );
         return Semantics(
           label: 'Van haritası. İlçeye dokunarak o ilçenin ürünlerini görebilirsin.',
@@ -84,7 +76,9 @@ class _VanMapPainter extends CustomPainter {
     required this.compact,
     required this.labelColor,
     required this.mutedColor,
-    required this.landColor,
+    required this.outsideColor,
+    required this.regionColor,
+    required this.borderColor,
   });
 
   final List<District> districts;
@@ -93,38 +87,42 @@ class _VanMapPainter extends CustomPainter {
   final bool compact;
   final Color labelColor;
   final Color mutedColor;
-  final Color landColor;
+  final Color outsideColor;
+  final Color regionColor;
+  final Color borderColor;
 
-  static const _pad = 14.0;
+  static const _pad = 10.0;
 
   Offset _pos(Offset unit, Size size) =>
       Offset(_pad + unit.dx * (size.width - _pad * 2), _pad + unit.dy * (size.height - _pad * 2));
 
-  Path _lakePath(Size size) {
-    final p = VanMap.lakeOutline.map((o) => _pos(o, size)).toList();
-    final n = p.length;
-    final path = Path()..moveTo(p[0].dx, p[0].dy);
-    for (var i = 0; i < n; i++) {
-      final p0 = p[(i - 1 + n) % n], p1 = p[i], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
-      path.cubicTo(
-        p1.dx + (p2.dx - p0.dx) / 6,
-        p1.dy + (p2.dy - p0.dy) / 6,
-        p2.dx - (p3.dx - p1.dx) / 6,
-        p2.dy - (p3.dy - p1.dy) / 6,
-        p2.dx,
-        p2.dy,
-      );
+  Path _path(List<Offset> points, Size size) {
+    final path = Path();
+    for (var i = 0; i < points.length; i++) {
+      final p = _pos(points[i], size);
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
     }
     return path..close();
   }
 
-  /// Dokunulan noktaya en yakın ilçe (parmak için geniş tolerans)
+  /// Dokunulan ilçe: önce ilçe alanına (göl hariç), olmazsa en yakın noktaya bakılır.
   District? hitTest(Offset point, Size size) {
+    final inLake = _path(VanGeo.lake, size).contains(point);
+    if (!inLake) {
+      for (final d in districts) {
+        final shape = VanGeo.districts[d.id];
+        if (shape != null && _path(shape, size).contains(point)) return d;
+      }
+    }
     District? best;
     var bestDist = double.infinity;
     for (final d in districts) {
       final dist = (_pos(Offset(d.x, d.y), size) - point).distance;
-      final tolerance = VanMap.pinRadius(counts[d.id] ?? 0) + 22;
+      final tolerance = VanMap.pinRadius(counts[d.id] ?? 0) + 18;
       if (dist < tolerance && dist < bestDist) {
         best = d;
         bestDist = dist;
@@ -135,55 +133,85 @@ class _VanMapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Kara zemini
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(20)),
-      Paint()..color = landColor,
+    final frame = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(20));
+    canvas.save();
+    canvas.clipRRect(frame);
+
+    // İl dışı (komşu iller)
+    canvas.drawRect(Offset.zero & size, Paint()..color = outsideColor);
+
+    // İlçeler
+    final border = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..strokeJoin = StrokeJoin.round;
+    for (final d in districts) {
+      final shape = VanGeo.districts[d.id];
+      if (shape == null) continue;
+      final path = _path(shape, size);
+      final selected = d.id == selectedId;
+      canvas.drawPath(
+        path,
+        Paint()..color = selected ? Color.alphaBlend(Palette.madder.withValues(alpha: 0.18), regionColor) : regionColor,
+      );
+      canvas.drawPath(path, border);
+    }
+
+    // İl sınırı
+    canvas.drawPath(
+      _path(VanGeo.province, size),
+      Paint()
+        ..color = Palette.bronze
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..strokeJoin = StrokeJoin.round,
     );
 
     // Göl
-    final lake = _lakePath(size);
+    final lake = _path(VanGeo.lake, size);
     canvas.drawPath(lake, Paint()..color = Palette.lake);
+    canvas.save();
+    canvas.clipPath(lake);
+    final wave = Paint()
+      ..color = Colors.white.withValues(alpha: 0.14)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    for (var k = 0; k < 14; k++) {
+      final y0 = size.height * (0.12 + k * 0.035);
+      final path = Path()..moveTo(0, y0);
+      for (var t = 0; t <= 60; t++) {
+        path.lineTo(size.width * t / 60, y0 + math.sin(t * 0.7 + k) * 2.2);
+      }
+      canvas.drawPath(path, wave);
+    }
+    canvas.restore();
     canvas.drawPath(
       lake,
       Paint()
         ..color = Palette.lakeDeep
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 1.4
+        ..strokeJoin = StrokeJoin.round,
     );
 
-    // Dalga çizgileri
-    canvas.save();
-    canvas.clipPath(lake);
-    final wave = Paint()
-      ..color = Colors.white.withValues(alpha: 0.16)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3;
-    for (var k = 0; k < 16; k++) {
-      final y0 = size.height * (0.1 + k * 0.05);
-      final path = Path()..moveTo(0, y0);
-      for (var t = 0; t <= 60; t++) {
-        path.lineTo(size.width * t / 60, y0 + math.sin(t * 0.7 + k) * 2.6);
-      }
-      canvas.drawPath(path, wave);
-    }
-    canvas.restore();
-
     // Akdamar Adası
-    final island = _pos(VanMap.akdamar, size);
-    canvas.drawCircle(island, 5, Paint()..color = Palette.bronze);
+    final island = _pos(VanGeo.akdamar, size);
+    canvas.drawCircle(island, compact ? 3 : 4, Paint()..color = Palette.bronzeLight);
     if (!compact) {
-      _text(canvas, 'Akdamar', island.translate(0, -16), size,
-          const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600));
-      _text(canvas, 'VAN GÖLÜ', _pos(const Offset(0.40, 0.48), size), size,
+      _text(canvas, 'Akdamar', island.translate(0, -13), size,
+          const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600));
+      _text(canvas, 'VAN GÖLÜ', _pos(const Offset(0.24, 0.43), size), size,
           TextStyle(
-              color: Colors.white.withValues(alpha: 0.7),
-              fontSize: 15,
+              color: Colors.white.withValues(alpha: 0.75),
+              fontSize: 14,
               fontWeight: FontWeight.w800,
               letterSpacing: 3));
+      _text(canvas, 'BİTLİS', _pos(const Offset(0.07, 0.62), size), size,
+          TextStyle(color: mutedColor, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.5));
     }
 
-    // İlçeler
+    // İlçe noktaları ve adları
     for (final d in districts) {
       final count = counts[d.id] ?? 0;
       final selected = d.id == selectedId;
@@ -201,26 +229,28 @@ class _VanMapPainter extends CustomPainter {
         Paint()
           ..color = Colors.white
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
+          ..strokeWidth = 1.6,
       );
       if (count > 0 && !compact) {
         _text(canvas, '$count', center, size,
-            const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800));
+            const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800));
       }
       if (!compact || selected) {
         _text(
           canvas,
           d.name,
-          center.translate(0, r + 11),
+          center.translate(0, r + 9),
           size,
           TextStyle(
-            color: count > 0 ? labelColor : mutedColor,
-            fontSize: 12,
+            color: count > 0 || selected ? labelColor : mutedColor,
+            fontSize: 11,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
           ),
         );
       }
     }
+
+    canvas.restore();
   }
 
   /// Metni verilen noktanın ortasına, harita kenarından taşmayacak şekilde yazar
@@ -240,6 +270,6 @@ class _VanMapPainter extends CustomPainter {
       old.selectedId != selectedId ||
       old.counts != counts ||
       old.labelColor != labelColor ||
-      old.landColor != landColor ||
+      old.regionColor != regionColor ||
       old.compact != compact;
 }

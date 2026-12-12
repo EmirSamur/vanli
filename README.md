@@ -16,7 +16,7 @@ Uygulamanın görsel dili Van'ın en eski katmanından, **Urartu (Tuşpa)** sana
 
 **Ana sayfa**
 - Urartu motifli giriş alanı ve Van Kalesi silueti
-- **Etkileşimli Van haritası:** gölün çevresindeki 13 ilçe; ilçeye dokununca o ilçenin ürünleri listelenir
+- **Etkileşimli Van haritası:** Van Gölü'nün gerçek kıyı çizgisi ve 13 ilçenin gerçek sınırları; bir ilçenin alanına dokununca o ilçenin ürünleri listelenir
 - **Şu an mevsiminde:** cihazın tarihine göre bu ay taze bulunan ürünler
 - Kategoriler (her kategorinin kendi Urartu motifi var)
 
@@ -52,6 +52,7 @@ Uygulamanın görsel dili Van'ın en eski katmanından, **Urartu (Tuşpa)** sana
 | Durum yönetimi | `ChangeNotifier` (sepet), `ValueNotifier` (tema), `InheritedWidget` / `InheritedNotifier` ile ağaca dağıtım |
 | Sayfa geçişleri | İsimli rotalar (`/`, `/urunler`, `/urun`, `/sepet`), `onGenerateRoute` ve route argümanları |
 | Çizim | `CustomPainter` ile Urartu motifleri, ürün kapakları ve Van haritası |
+| Harita verisi | Göl: Natural Earth 1:10m Lakes (kamu malı) · İlçe sınırları: [geoBoundaries](https://www.geoboundaries.org) TUR ADM2 (CC BY 4.0). Sadeleştirilip `lib/widgets/van_geo.dart` içine sabit olarak gömüldü, internet gerekmez. |
 | Test | Model, sepet ve widget testleri (`flutter test`) |
 
 ### Klasör yapısı
@@ -69,6 +70,7 @@ lib/
 └── widgets/
     ├── motifs/urartu_painters.dart
     ├── van_map.dart
+    ├── van_geo.dart           # Göl ve ilçe sınırı koordinatları
     ├── product_card.dart
     ├── product_cover.dart
     └── common.dart
