@@ -52,7 +52,7 @@ class HomeScreen extends StatelessWidget {
         children: [
           const _Hero(),
 
-          SectionHeader(
+          const SectionHeader(
             title: 'Haritadan keşfet',
             subtitle: 'Bir ilçeye dokun, oradan gelen ürünleri gör.',
           ),
@@ -152,7 +152,7 @@ class _Hero extends StatelessWidget {
           color: Palette.lake,
           child: Stack(
             children: [
-              Positioned(
+              const Positioned(
                 right: -30,
                 top: -30,
                 child: Opacity(
@@ -160,7 +160,7 @@ class _Hero extends StatelessWidget {
                   child: SizedBox.square(
                     dimension: 200,
                     child: CustomPaint(
-                      painter: const MotifPainter(motif: Motif.rosette, ink: Colors.white, accent: Colors.white, seed: 3),
+                      painter: MotifPainter(motif: Motif.rosette, ink: Colors.white, accent: Colors.white, seed: 3),
                     ),
                   ),
                 ),
@@ -192,13 +192,13 @@ class _Hero extends StatelessWidget {
                   ],
                 ),
               ),
-              Positioned(
+              const Positioned(
                 right: 8,
                 bottom: 0,
                 width: 230,
                 height: 104,
                 child: CustomPaint(
-                  painter: const MotifPainter(motif: Motif.fortress, ink: Palette.lakeDeep, accent: Palette.lake),
+                  painter: MotifPainter(motif: Motif.fortress, ink: Palette.lakeDeep, accent: Palette.lake),
                 ),
               ),
             ],

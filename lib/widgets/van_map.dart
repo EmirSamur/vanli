@@ -57,7 +57,7 @@ class VanMap extends StatelessWidget {
             onTapUp: onDistrictTap == null
                 ? null
                 : (details) {
-                    final hit = painter.hitTest(details.localPosition, size);
+                    final hit = painter.districtAt(details.localPosition, size);
                     if (hit != null) onDistrictTap!(hit);
                   },
             child: CustomPaint(size: size, painter: painter),
@@ -110,7 +110,7 @@ class _VanMapPainter extends CustomPainter {
   }
 
   /// Dokunulan ilçe: önce ilçe alanına (göl hariç), olmazsa en yakın noktaya bakılır.
-  District? hitTest(Offset point, Size size) {
+  District? districtAt(Offset point, Size size) {
     final inLake = _path(VanGeo.lake, size).contains(point);
     if (!inLake) {
       for (final d in districts) {
