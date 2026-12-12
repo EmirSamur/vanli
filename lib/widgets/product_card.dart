@@ -105,6 +105,7 @@ class _AddButton extends StatelessWidget {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
+            persist: false,
             content: Text('${product.name} sepete eklendi'),
             duration: const Duration(milliseconds: 1400),
             action: SnackBarAction(

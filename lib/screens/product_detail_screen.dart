@@ -30,6 +30,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 3),
         content: Text('$_quantity × ${product.name} sepete eklendi'),
         action: SnackBarAction(label: 'Sepete git', onPressed: () => Navigator.pushNamed(context, AppRoutes.cart)),
       ));
