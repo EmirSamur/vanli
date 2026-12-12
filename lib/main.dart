@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'app/routes.dart';
@@ -63,7 +65,7 @@ class _VanliAppState extends State<VanliApp> {
                 now: widget.now,
                 child: CatalogScope(
                   catalog: snapshot.data!,
-                  child: CartScope(cart: _cart, child: child!),
+                  child: CartScope(cart: _cart, child: _PhoneFrame(child: child!)),
                 ),
               );
             },
@@ -72,6 +74,45 @@ class _VanliAppState extends State<VanliApp> {
           onGenerateRoute: AppRoutes.onGenerateRoute,
         ),
       ),
+    );
+  }
+}
+
+/// Geniş ekranlarda (web, tablet) uygulamayı telefon genişliğinde ortalar.
+class _PhoneFrame extends StatelessWidget {
+  const _PhoneFrame({required this.child});
+
+  final Widget child;
+
+  static const _maxWidth = 440.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth <= 600) return child;
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return ColoredBox(
+          color: dark ? const Color(0xFF0B0908) : const Color(0xFFE9E1D3),
+          child: Center(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: _maxWidth,
+                  maxHeight: math.min(constraints.maxHeight, 900),
+                ),
+                child: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    size: Size(_maxWidth, math.min(constraints.maxHeight, 900)),
+                  ),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
