@@ -1,0 +1,24 @@
+name: vanli
+description: "Vanlı - Van'ın yerel üreticilerini alıcıyla buluşturan mini katalog uygulaması."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+
+# Yönerge gereği ekstra paket kullanılmadı: yalnızca Flutter SDK (material.dart).
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/data/
+    - assets/images/
