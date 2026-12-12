@@ -12,6 +12,10 @@ Uygulamanın görsel dili Van'ın en eski katmanından, **Urartu (Tuşpa)** sana
 |---|---|---|
 | ![Ana sayfa](docs/screenshots/01-ana-sayfa.png) | ![Ürün listesi](docs/screenshots/02-urun-listesi.png) | ![Ürün detayı](docs/screenshots/03-urun-detayi.png) |
 
+| Üretici ve harita | Sepet |
+|---|---|
+| ![Ürün detayı: üretici ve harita](docs/screenshots/04-urun-detayi-uretici.png) | ![Sepet](docs/screenshots/05-sepet.png) |
+
 ## Özellikler
 
 **Ana sayfa**
